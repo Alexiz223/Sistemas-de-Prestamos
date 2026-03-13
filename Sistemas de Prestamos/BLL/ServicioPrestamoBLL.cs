@@ -1,134 +1,101 @@
-﻿using System;
+﻿using Sistemas_de_Prestamos.DAL;
+using Sistemas_de_PrestamosC.BLL;
+using System;
 using System.Data;
-using Sistemas_de_Prestamos.DAL;
 
 namespace Sistemas_de_Prestamos.BLL
 {
     public class PrestamoService
     {
         private PrestamosDAL prestamosDAL = new PrestamosDAL();
-        private FondoDAL fondoDAL = new FondoDAL();
+        private ClientesService clienteService = new ClientesService();
 
-        // 1. Determinar tasa según meses
-        public decimal ObtenerTasa(int meses)
+        // Crear préstamo
+        public int CrearPrestamo(int clienteID, decimal monto, int plazoMeses,
+                                 decimal sueldo, string garantia, DateTime fechaPrestamo,
+                                 string estado)
         {
-            if (meses <= 12) return 0.1325m;
-            if (meses <= 24) return 0.15m;
-            return 0.30m;
+            // Obtener datos del cliente
+            DataRow cliente = clienteService.ObtenerCliente(clienteID);
+            if (cliente == null)
+                throw new Exception("Cliente no encontrado.");
+
+            string nombreCliente = cliente["Nombre"].ToString();
+
+            // Calcular tasa e interés
+            decimal tasaInteres = ObtenerTasa(plazoMeses);
+            decimal interesGenerado = CalcularInteresGenerado(monto, tasaInteres, plazoMeses);
+            decimal montoTotal = CalcularTotal(monto, interesGenerado);
+
+            // Registrar préstamo en DAL
+            return prestamosDAL.RegistrarPrestamo(
+                clienteID,
+                nombreCliente,
+                monto,
+                plazoMeses,
+                tasaInteres,
+                interesGenerado,
+                montoTotal,
+                estado,
+                0, // moras iniciales
+                fechaPrestamo
+            );
         }
 
-        // 2. Validaciones
-        public void ValidarSueldo(decimal sueldo, decimal monto)
+        // Actualizar préstamo
+        public void ActualizarPrestamo(int prestamoID, decimal monto, int plazoMeses, string estado)
         {
-            if (monto > sueldo * 4)
-                throw new Exception("No se puede prestar más de 4 veces el sueldo.");
+            decimal tasaInteres = ObtenerTasa(plazoMeses);
+            decimal interesGenerado = CalcularInteresGenerado(monto, tasaInteres, plazoMeses);
+            decimal montoTotal = CalcularTotal(monto, interesGenerado);
+
+            prestamosDAL.EditarPrestamo(prestamoID, monto, plazoMeses, tasaInteres, interesGenerado, montoTotal, estado, 0);
         }
 
-        public void ValidarGarantia(string garantia)
-        {
-            if (string.IsNullOrWhiteSpace(garantia))
-                throw new Exception("El préstamo requiere una garantía.");
-        }
-
-        public void ValidarFondo(decimal monto)
-        {
-            decimal fondoDisponible = fondoDAL.ObtenerMontoDisponible();
-            if (monto > fondoDisponible)
-                throw new Exception("No hay fondos suficientes para este préstamo.");
-
-            fondoDAL.ActualizarFondo(-monto); // Descontar del fondo
-        }
-
-        // 3. Calcular interés generado
-        public decimal CalcularInteresGenerado(decimal monto, decimal tasa, int meses)
-        {
-            return monto * tasa * (meses / 12m);
-        }
-
-        // 4. Calcular cuota mensual (Sistema Francés)
-        public decimal CalcularCuota(decimal monto, decimal tasa, int meses)
-        {
-            decimal tasaMensual = tasa / 12;
-            decimal cuota = monto * (tasaMensual * (decimal)Math.Pow(1 + (double)tasaMensual, meses)) /
-                            (decimal)(Math.Pow(1 + (double)tasaMensual, meses) - 1);
-            return cuota;
-        }
-
-        // 5. Calcular monto total
-        public decimal CalcularTotal(decimal monto, decimal interes)
-        {
-            return monto + interes;
-        }
-
-        // 6. Calcular mora (10%)
-        public decimal CalcularMora(decimal cuota, bool pagoRealizado)
-        {
-            return pagoRealizado ? 0 : cuota * 0.10m;
-        }
-
-        // 7. Recalcular interés si hay abono parcial
-        public decimal RecalcularInteres(decimal saldoRestante, int mesesRestantes)
-        {
-            decimal tasa = ObtenerTasa(mesesRestantes);
-            return saldoRestante * tasa * (mesesRestantes / 12m);
-        }
-
-        // 8. Verificar si es moroso
-        public string VerificarMoroso(int moras)
-        {
-            return moras >= 3 ? "Moroso" : "Activo";
-        }
-
-        // 9. Registrar préstamo
-        public int CrearPrestamo(int clienteID, decimal monto, int meses, decimal sueldo, string garantia, DateTime fechaPrestamo, string estado)
-        {
-            ValidarSueldo(sueldo, monto);
-            ValidarGarantia(garantia);
-            ValidarFondo(monto);
-
-            decimal tasa = ObtenerTasa(meses);
-            decimal interesGenerado = CalcularInteresGenerado(monto, tasa, meses);
-            decimal montoTotal = monto + interesGenerado;
-
-            return prestamosDAL.RegistrarPrestamo(clienteID, monto, meses, tasa, interesGenerado, montoTotal);
-        }
-
-        // 10. Actualizar préstamo
-        public void ActualizarPrestamo(int prestamoID, decimal monto, int meses, string estado)
-        {
-            decimal tasa = ObtenerTasa(meses);
-            decimal interesGenerado = CalcularInteresGenerado(monto, tasa, meses);
-            decimal montoTotal = monto + interesGenerado;
-
-            prestamosDAL.EditarPrestamo(prestamoID, monto, meses, tasa, interesGenerado, montoTotal, estado);
-        }
-
-        // 11. Consultar todos los préstamos
+        // Consultar préstamos
         public DataTable ConsultarPrestamos()
         {
             return prestamosDAL.ConsultarPrestamos();
         }
 
-        // 12. Consultar préstamo por ID
+        // Obtener préstamo específico
         public DataRow ObtenerPrestamo(int prestamoID)
         {
             return prestamosDAL.ObtenerPrestamo(prestamoID);
         }
 
-        // 13. Eliminar préstamo
+        // Eliminar préstamo
         public void EliminarPrestamo(int prestamoID)
         {
             prestamosDAL.EliminarPrestamo(prestamoID);
         }
-    }
 
-    // Clase para tabla de amortización
-    public class AmortizacionMes
-    {
-        public int Mes { get; set; }
-        public decimal Cuota { get; set; }
-        public decimal Interes { get; set; }
-        public decimal Amortizacion { get; set; }
-        public decimal Saldo { get; set; }
+        // Cálculo de tasa según meses
+        public decimal ObtenerTasa(int plazoMeses)
+        {
+            if (plazoMeses <= 6) return 0.05m;
+            if (plazoMeses <= 12) return 0.08m;
+            return 0.10m;
+        }
+
+        // Cálculo de interés generado
+        public decimal CalcularInteresGenerado(decimal monto, decimal tasa, int meses)
+        {
+            return monto * tasa * meses;
+        }
+
+        // Cálculo de monto total
+        public decimal CalcularTotal(decimal monto, decimal interes)
+        {
+            return monto + interes;
+        }
+
+        // Cálculo de cuota mensual
+        public decimal CalcularCuota(decimal monto, decimal tasa, int meses)
+        {
+            decimal interes = CalcularInteresGenerado(monto, tasa, meses);
+            decimal total = CalcularTotal(monto, interes);
+            return total / meses;
+        }
     }
 }

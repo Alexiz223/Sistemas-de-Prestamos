@@ -1,8 +1,8 @@
 ﻿using System;
 using System.Data;
 using System.Windows.Forms;
-using Sistemas_de_Prestamos.BLL; // Importa tu capa DAL
-
+using Sistemas_de_PrestamosC.BLL; // Importa tu capa DAL
+using Sistemas_de_PrestamosF.BLL; 
 namespace Sistemas_de_Prestamos.Forms
 {
     public partial class Clientes : Form
@@ -16,6 +16,46 @@ namespace Sistemas_de_Prestamos.Forms
         private void FrmClientes_Load(object sender, EventArgs e)
         {
             dataGridView1.DataSource = clientesService.ObtenerClientes();
+
+            // Refrescar fondo disponible
+            FondoService fondoService = new FondoService();
+            decimal fondo = fondoService.ConsultarFondo();
+            lblFondoDisponible.Text = "FONDO DISPONIBLE: RD$ " + fondo.ToString("N2");
+
+            // Recargar datos de sesión (para que no se pierdan al volver)
+            cedulatxt.Text = SesionClientes.Cedula;
+            Nombretxt.Text = SesionClientes.Nombre;
+            apellidotxt.Text = SesionClientes.Apellido;
+            correotxt.Text = SesionClientes.Correo;
+            Telefonotxt.Text = SesionClientes.Telefono;
+
+            // Validar sueldo con TryParse para evitar errores
+            if (SesionClientes.Sueldo != 0)
+                sueldotxt.Text = SesionClientes.Sueldo.ToString();
+
+            garantiatxt.Text = SesionClientes.Garantia;
+            direcciontxt.Text = SesionClientes.Direccion;
+
+
+        }
+        public static class SesionClientes
+        {
+            public static string Cedula { get; set; }
+            public static string Nombre { get; set; }
+            public static string Apellido { get; set; }
+            public static string Correo { get; set; }
+            public static string Telefono { get; set; }
+            public static decimal Sueldo { get; set; }
+            public static string Garantia { get; set; }
+            public static string Direccion { get; set; }
+        }
+
+
+        public static class SesionFormularios
+        {
+            public static FrmPrestamos frmPrestamos = new FrmPrestamos();
+            public static Clientes frmClientes = new Clientes();
+            public static FrmPagos frmPagos = new FrmPagos();
         }
 
         private void button1_Click(object sender, EventArgs e)
@@ -24,12 +64,12 @@ namespace Sistemas_de_Prestamos.Forms
             {
                 // Registrar cliente en la BD
                 clientesService.RegistrarCliente(
-                    textBox1.Text,       // Cedula
-                    textBox2.Text,       // Nombre
-                    textBox3.Text,       // Apellido
+                    cedulatxt.Text,       // Cedula
+                    Nombretxt.Text,       // Nombre
+                    apellidotxt.Text,       // Apellido
                     correotxt.Text,      // Correo
                     Telefonotxt.Text,       // Telefono
-                    textBox5.Text,       // Dirección
+                    direcciontxt.Text,       // Dirección
                     Convert.ToDecimal(sueldotxt.Text), // Sueldo
                     garantiatxt.Text     // Garantía
                 );
@@ -56,11 +96,11 @@ namespace Sistemas_de_Prestamos.Forms
                 {
                     clientesService.EditarCliente(
                         id,
-                        textBox2.Text,       // Nombre
-                        textBox3.Text,       // Apellido
+                        Nombretxt.Text,       // Nombre
+                        apellidotxt.Text,       // Apellido
                         correotxt.Text,      // Correo
                         Telefonotxt.Text,       // Telefono
-                        textBox5.Text,       // Dirección
+                        direcciontxt.Text,       // Dirección
                         Convert.ToDecimal(sueldotxt.Text), // Sueldo
                         garantiatxt.Text     // Garantía
                     );
@@ -84,12 +124,12 @@ namespace Sistemas_de_Prestamos.Forms
 
         private void LimpiarCampos()
         {
-            textBox1.Clear();   // Cedula
-            textBox2.Clear();   // Nombre
-            textBox3.Clear();   // Apellido
+            cedulatxt.Clear();   // Cedula
+            Nombretxt.Clear();   // Nombre
+            apellidotxt.Clear();   // Apellido
             correotxt.Clear();  // Correo
             Telefonotxt.Clear();   // Telefono
-            textBox5.Clear();   // Dirección
+            direcciontxt.Clear();   // Dirección
             sueldotxt.Clear();  // Sueldo
             garantiatxt.Clear();// Garantía
         }
@@ -97,20 +137,55 @@ namespace Sistemas_de_Prestamos.Forms
         // 🔹 Métodos de navegación (botones arriba)
         private void button4_Click(object sender, EventArgs e)
         {
-           
+
         }
 
         private void button5_Click(object sender, EventArgs e)
         {
-            FrmPrestamos frm = new FrmPrestamos();
-            frm.Show();
+            SesionClientes.Cedula = cedulatxt.Text;
+            SesionClientes.Nombre = Nombretxt.Text;
+            SesionClientes.Apellido = apellidotxt.Text;
+            SesionClientes.Correo = correotxt.Text;
+            SesionClientes.Telefono = Telefonotxt.Text;
+            decimal sueldo;
+            if (decimal.TryParse(sueldotxt.Text, out sueldo))
+            {
+                SesionClientes.Sueldo = sueldo;
+            }
+            else
+            {
+                SesionClientes.Sueldo = 0;
+            }
+
+            SesionClientes.Garantia = garantiatxt.Text;
+            SesionClientes.Direccion = direcciontxt.Text;
+
+
+
+            SesionFormularios.frmPrestamos.Show();
             this.Hide();
         }
 
         private void button6_Click(object sender, EventArgs e)
         {
-            FrmPagos frm = new FrmPagos();
-            frm.Show();
+            SesionClientes.Cedula = cedulatxt.Text;
+            SesionClientes.Nombre = Nombretxt.Text;
+            SesionClientes.Apellido = apellidotxt.Text;
+            SesionClientes.Correo = correotxt.Text;
+            SesionClientes.Telefono = Telefonotxt.Text;
+            decimal sueldo;
+            if (decimal.TryParse(sueldotxt.Text, out sueldo))
+            {
+                SesionClientes.Sueldo = sueldo;
+            }
+            else
+            {
+                SesionClientes.Sueldo = 0; 
+            }
+            SesionClientes.Garantia = garantiatxt.Text;
+            SesionClientes.Direccion = direcciontxt.Text;
+
+            SesionFormularios.frmPagos.Show();
             this.Hide();
         }
 
@@ -119,12 +194,12 @@ namespace Sistemas_de_Prestamos.Forms
         {
             if (dataGridView1.CurrentRow != null)
             {
-                textBox1.Text = dataGridView1.CurrentRow.Cells["Cedula"].Value.ToString();
-                textBox2.Text = dataGridView1.CurrentRow.Cells["Nombre"].Value.ToString();
-                textBox3.Text = dataGridView1.CurrentRow.Cells["Apellido"].Value.ToString();
+                cedulatxt.Text = dataGridView1.CurrentRow.Cells["Cedula"].Value.ToString();
+                Nombretxt.Text = dataGridView1.CurrentRow.Cells["Nombre"].Value.ToString();
+                apellidotxt.Text = dataGridView1.CurrentRow.Cells["Apellido"].Value.ToString();
                 correotxt.Text = dataGridView1.CurrentRow.Cells["Correo"].Value.ToString();
                 Telefonotxt.Text = dataGridView1.CurrentRow.Cells["Telefono"].Value.ToString();
-                textBox5.Text = dataGridView1.CurrentRow.Cells["Direccion"].Value.ToString();
+                direcciontxt.Text = dataGridView1.CurrentRow.Cells["Direccion"].Value.ToString();
                 sueldotxt.Text = dataGridView1.CurrentRow.Cells["Sueldo"].Value.ToString();
                 garantiatxt.Text = dataGridView1.CurrentRow.Cells["Garantia"].Value.ToString();
             }

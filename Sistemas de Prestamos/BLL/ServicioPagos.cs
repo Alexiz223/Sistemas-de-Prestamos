@@ -4,100 +4,59 @@ using Sistemas_de_Prestamos.DAL;
 
 namespace Sistemas_de_Prestamos.BLL
 {
-    public class PagosService
+    public class PagoService
     {
         private PagosDAL pagosDAL = new PagosDAL();
-        private PrestamosDAL prestamosDAL = new PrestamosDAL();
         private PrestamoService prestamoService = new PrestamoService();
-        private FondoDAL fondoDAL = new FondoDAL();
 
-        // Registrar pago
-        public void RegistrarPago(int prestamoID, decimal montoPagado, DateTime fechaPago)
+        // Registrar pago tomando el NombreCliente desde Prestamos
+        public int RegistrarPago(int prestamoID, decimal montoPagado, DateTime fechaPago, string estado, decimal mora = 0)
         {
-            if (montoPagado <= 0)
-                throw new Exception("El monto del pago debe ser mayor que 0.");
+            // Buscar el préstamo para obtener el NombreCliente
+            DataRow prestamo = prestamoService.ObtenerPrestamo(prestamoID);
 
-            // Insertar pago en tabla Pagos
-            pagosDAL.RegistrarPago(prestamoID, montoPagado, fechaPago);
+            if (prestamo == null)
+                throw new Exception("Préstamo no encontrado.");
 
-            // Obtener préstamo
-            DataRow prestamo = prestamosDAL.ObtenerPrestamo(prestamoID);
-            if (prestamo == null) throw new Exception("Préstamo no encontrado.");
+            string nombreCliente = prestamo["NombreCliente"].ToString();
 
-            decimal saldoAnterior = Convert.ToDecimal(prestamo["MontoTotal"]);
-            int mesesRestantes = Convert.ToInt32(prestamo["PlazoMeses"]);
-            int moras = Convert.ToInt32(prestamo["MorasAcumuladas"]);
-
-            decimal cuota = saldoAnterior / mesesRestantes;
-            bool pagoRealizado = montoPagado >= cuota;
-
-            // Calcular mora
-            decimal mora = prestamoService.CalcularMora(cuota, pagoRealizado);
-            if (mora > 0) moras++;
-
-            // Nuevo saldo
-            decimal nuevoSaldo = CalcularNuevoSaldo(saldoAnterior, montoPagado + mora);
-
-            // Recalcular interés
-            decimal nuevoInteres = prestamoService.RecalcularInteres(nuevoSaldo, mesesRestantes);
-
-            // Estado del préstamo
-            string estado = prestamoService.VerificarMoroso(moras);
-
-            // Actualizar préstamo en BD
-            prestamosDAL.EditarPrestamo(prestamoID, nuevoSaldo, mesesRestantes, prestamoService.ObtenerTasa(mesesRestantes), nuevoInteres, nuevoSaldo + nuevoInteres, estado);
-
-            // Actualizar fondo
-            fondoDAL.ActualizarFondo(montoPagado);
+            // Guardar el pago con el nombre del cliente
+            return pagosDAL.RegistrarPago(prestamoID, nombreCliente, montoPagado, fechaPago, estado, mora);
         }
 
-        // Calcular mora (10%)
-        public decimal CalcularMora(decimal cuota)
-        {
-            return cuota * 0.10m;
-        }
-
-        // Aumentar moras acumuladas
-        public int AumentarMora(int morasActuales)
-        {
-            return morasActuales + 1;
-        }
-
-        // Verificar si el cliente es moroso
-        public string VerificarMoroso(int moras)
-        {
-            return moras >= 3 ? "Moroso" : "Activo";
-        }
-
-        // Recalcular saldo después de un pago
-        public decimal CalcularNuevoSaldo(decimal saldoAnterior, decimal montoPagado)
-        {
-            decimal nuevoSaldo = saldoAnterior - montoPagado;
-            return nuevoSaldo < 0 ? 0 : nuevoSaldo;
-        }
-
-        // Obtener pagos para mostrar
-        public DataTable ObtenerPagos()
+        // Consultar todos los pagos
+        public DataTable ConsultarPagos()
         {
             return pagosDAL.ConsultarPagos();
         }
 
         // Obtener pago específico
-        public DataRow ObtenerPago(int pagoId)
+        public DataRow ObtenerPago(int pagoID)
         {
-            return pagosDAL.ObtenerPago(pagoId);
+            return pagosDAL.ObtenerPago(pagoID);
         }
 
         // Editar pago
-        public void EditarPago(int pagoId, int prestamoId, decimal montoPagado, DateTime fechaPago)
+        public void EditarPago(int pagoID, decimal montoPagado, DateTime fechaPago, string estado, decimal mora = 0)
         {
-            pagosDAL.EditarPago(pagoId, prestamoId, montoPagado, fechaPago);
+            pagosDAL.EditarPago(pagoID, montoPagado, fechaPago, estado, mora);
         }
 
         // Eliminar pago
-        public void EliminarPago(int pagoId)
+        public void EliminarPago(int pagoID)
         {
-            pagosDAL.EliminarPago(pagoId);
+            pagosDAL.EliminarPago(pagoID);
+        }
+
+        // Obtener nombre del cliente desde PrestamoID (para mostrar en el formulario)
+        public string ObtenerNombreClienteDesdePrestamo(int prestamoID)
+        {
+            DataRow prestamo = prestamoService.ObtenerPrestamo(prestamoID);
+
+            if (prestamo == null)
+                throw new Exception("Préstamo no encontrado.");
+
+            return prestamo["NombreCliente"].ToString();
         }
     }
 }

@@ -96,19 +96,16 @@ namespace Sistemas_de_Prestamos.DAL
 
             using (SqlConnection cn = conexionBD.Conectar())
             {
-                SqlDataAdapter da = new SqlDataAdapter(
-                "SELECT Sueldo, Garantia, Correo FROM Clientes WHERE ClienteID=@ClienteID", cn);
-
+                SqlDataAdapter da = new SqlDataAdapter("SELECT * FROM Clientes WHERE ClienteID=@ClienteID", cn);
                 da.SelectCommand.Parameters.AddWithValue("@ClienteID", clienteID);
 
                 DataTable dt = new DataTable();
                 da.Fill(dt);
 
-                if (dt.Rows.Count > 0)
-                    return dt.Rows[0];
-
-                return null;
+                return dt.Rows.Count > 0 ? dt.Rows[0] : null;
             }
         }
+
     }
 }
+

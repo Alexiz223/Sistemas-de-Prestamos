@@ -62,6 +62,7 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="BLL\ServicioFondos.cs" />
     <Compile Include="BLL\ServicioClientes.cs" />
     <Compile Include="BLL\ServicioPagos.cs" />
     <Compile Include="BLL\ServicioPrestamoBLL.cs" />
@@ -93,6 +94,7 @@
     <Compile Include="conexion\Prestamos.cs">
       <DependentUpon>Model1.tt</DependentUpon>
     </Compile>
+    <Compile Include="DAL\FondosDAL.cs" />
     <Compile Include="DAL\ClientesDAL.cs" />
     <Compile Include="DAL\PagosDAL.cs" />
     <Compile Include="DAL\PrestamoaDAL.cs" />

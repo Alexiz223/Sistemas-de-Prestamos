@@ -6,70 +6,70 @@ namespace Sistemas_de_Prestamos.DAL
 {
     public class PagosDAL
     {
-        // Registrar pago en la tabla Pagos
-        public void RegistrarPago(int prestamoId, decimal montoPagado, DateTime fechaPago)
-        {
-            ConexionBD conexionBD = new ConexionBD();
+        private ConexionBD conexionBD = new ConexionBD();
 
+        // Registrar pago (usa MontoPagado en lugar de MontoPago y no ClienteID)
+        public int RegistrarPago(int prestamoID, string nombreCliente,
+                                 decimal montoPagado, DateTime fechaPago, string estado, decimal mora = 0)
+        {
             using (SqlConnection cn = conexionBD.Conectar())
             {
-                SqlCommand cmd = new SqlCommand(
-                    "INSERT INTO Pagos (PrestamoID, MontoPagado, FechaPago) VALUES (@PrestamoID, @MontoPagado, @FechaPago)", cn);
+                SqlCommand cmd = new SqlCommand(@"
+                    INSERT INTO Pagos 
+                    (PrestamoID, NombreCliente, MontoPagado, FechaPago, Mora, Estado)
+                    VALUES (@PrestamoID, @NombreCliente, @MontoPagado, @FechaPago, @Mora, @Estado);
+                    SELECT SCOPE_IDENTITY();", cn);
 
-                cmd.Parameters.AddWithValue("@PrestamoID", prestamoId);
+                cmd.Parameters.AddWithValue("@PrestamoID", prestamoID);
+                cmd.Parameters.AddWithValue("@NombreCliente", nombreCliente);
                 cmd.Parameters.AddWithValue("@MontoPagado", montoPagado);
                 cmd.Parameters.AddWithValue("@FechaPago", fechaPago);
+                cmd.Parameters.AddWithValue("@Mora", mora);
+                cmd.Parameters.AddWithValue("@Estado", estado);
+
+                return Convert.ToInt32(cmd.ExecuteScalar());
+            }
+        }
+
+        // Editar pago
+        public void EditarPago(int pagoID, decimal montoPagado, DateTime fechaPago, string estado, decimal mora = 0)
+        {
+            using (SqlConnection cn = conexionBD.Conectar())
+            {
+                SqlCommand cmd = new SqlCommand(@"
+                    UPDATE Pagos
+                    SET MontoPagado=@MontoPagado, FechaPago=@FechaPago, Mora=@Mora, Estado=@Estado
+                    WHERE PagoID=@PagoID", cn);
+
+                cmd.Parameters.AddWithValue("@PagoID", pagoID);
+                cmd.Parameters.AddWithValue("@MontoPagado", montoPagado);
+                cmd.Parameters.AddWithValue("@FechaPago", fechaPago);
+                cmd.Parameters.AddWithValue("@Mora", mora);
+                cmd.Parameters.AddWithValue("@Estado", estado);
 
                 cmd.ExecuteNonQuery();
             }
         }
 
-        // Editar pago existente
-        public void EditarPago(int pagoId, int prestamoId, decimal montoPagado, DateTime fechaPago)
-        {
-            ConexionBD conexionBD = new ConexionBD();
-
-            using (SqlConnection cn = conexionBD.Conectar())
-            {
-                SqlCommand cmd = new SqlCommand(
-                    "UPDATE Pagos SET PrestamoID=@PrestamoID, MontoPagado=@MontoPagado, FechaPago=@FechaPago WHERE PagoID=@PagoID", cn);
-
-                cmd.Parameters.AddWithValue("@PagoID", pagoId);
-                cmd.Parameters.AddWithValue("@PrestamoID", prestamoId);
-                cmd.Parameters.AddWithValue("@MontoPagado", montoPagado);
-                cmd.Parameters.AddWithValue("@FechaPago", fechaPago);
-
-                cmd.ExecuteNonQuery();
-            }
-        }
-
-        // Consultar todos los pagos con información del préstamo
+        // Consultar todos los pagos
         public DataTable ConsultarPagos()
         {
-            ConexionBD conexionBD = new ConexionBD();
-
             using (SqlConnection cn = conexionBD.Conectar())
             {
-                SqlDataAdapter da = new SqlDataAdapter(
-                    "SELECT p.PagoID, p.PrestamoID, pr.ClienteID, pr.FechaPrestamo, p.FechaPago, p.MontoPagado, pr.Estado " +
-                    "FROM Pagos p INNER JOIN Prestamos pr ON p.PrestamoID = pr.PrestamoID", cn);
-
+                SqlDataAdapter da = new SqlDataAdapter("SELECT * FROM Pagos", cn);
                 DataTable dt = new DataTable();
                 da.Fill(dt);
-
                 return dt;
             }
         }
 
-        // Consultar pago por ID
-        public DataRow ObtenerPago(int pagoId)
+        // Obtener pago por ID
+        public DataRow ObtenerPago(int pagoID)
         {
-            ConexionBD conexionBD = new ConexionBD();
-
             using (SqlConnection cn = conexionBD.Conectar())
             {
                 SqlDataAdapter da = new SqlDataAdapter("SELECT * FROM Pagos WHERE PagoID=@PagoID", cn);
-                da.SelectCommand.Parameters.AddWithValue("@PagoID", pagoId);
+                da.SelectCommand.Parameters.AddWithValue("@PagoID", pagoID);
 
                 DataTable dt = new DataTable();
                 da.Fill(dt);
@@ -79,14 +79,12 @@ namespace Sistemas_de_Prestamos.DAL
         }
 
         // Eliminar pago
-        public void EliminarPago(int pagoId)
+        public void EliminarPago(int pagoID)
         {
-            ConexionBD conexionBD = new ConexionBD();
-
             using (SqlConnection cn = conexionBD.Conectar())
             {
                 SqlCommand cmd = new SqlCommand("DELETE FROM Pagos WHERE PagoID=@PagoID", cn);
-                cmd.Parameters.AddWithValue("@PagoID", pagoId);
+                cmd.Parameters.AddWithValue("@PagoID", pagoID);
                 cmd.ExecuteNonQuery();
             }
         }

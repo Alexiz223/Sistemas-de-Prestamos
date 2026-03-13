@@ -2,7 +2,7 @@
 using System.Data;
 using Sistemas_de_Prestamos.DAL;
 
-namespace Sistemas_de_Prestamos.BLL
+namespace Sistemas_de_PrestamosC.BLL
 {
     public class ClientesService
     {
@@ -97,5 +97,17 @@ namespace Sistemas_de_Prestamos.BLL
         {
             return moras >= 3 ? "Moroso" : "Activo";
         }
+
+        public (string garantia, decimal sueldo) ObtenerGarantiaYSueldo(int clienteID)
+        {
+            DataRow cliente = clientesDAL.ObtenerCliente(clienteID);
+            if (cliente == null) throw new Exception("Cliente no encontrado.");
+
+            string garantia = cliente["Garantia"].ToString();
+            decimal sueldo = Convert.ToDecimal(cliente["Sueldo"]);
+
+            return (garantia, sueldo);
+        }
+
     }
 }
